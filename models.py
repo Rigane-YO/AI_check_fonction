@@ -1,3 +1,5 @@
+from typing import Any
+
 from pydantic import BaseModel
 
 class TypeDefinition(BaseModel):
@@ -9,3 +11,9 @@ class FunctionDefinition(BaseModel):
     parameters: dict[str, TypeDefinition]
     returns: TypeDefinition
 
+class FunctionCalResult(BaseModel):
+    """Represent the result of a function-calling request."""
+
+    prompt:str
+    name:str
+    parameters: dict[str, Any]
