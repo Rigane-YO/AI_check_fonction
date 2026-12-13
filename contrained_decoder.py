@@ -13,8 +13,12 @@ class ParseState(Enum):
     NAME_KEY = "name_key"
     NAME_COLON = "name_colon"
     NAME_VALUE = "name_value"
+    NAME_END = "name_end"
     PARAMETERS_KEY = "parameters_key"
-    PARAMETERS_value = "parameters_value"
+    PARAMETERS_COLON = "parameters_colon"
+    PARAMETERS_START = "parameters_start"
+    PARAMETERS_VALUE = "parameters_value"
+    PARAMETERS_END = "parameters_end"
     DONE = "done"
 
 
@@ -71,12 +75,18 @@ class ConstrainedDecoder:
 
         token = self._model.decode([token_id])
 
-        if self._state == ParseState.START and token == "{":
-            self._state = ParseState.NAME
+        if self._state == ParseState.START:
+            if token == "{":
+                self._state = ParseState.NAME_KEY
 
-        elif self._state == ParseState.NAME:
-            self._function_prefix.append(token_id)
+        elif self._state == ParseState.NAME_KEY:
+            if token == '"name"':
+                self._state = ParseState.NAME_COLON
 
+        elif self._state == ParseState.NAME_COLON:
+            if token == ":":
+                self._state = ParseState.NAME_VALUE
+    
     def build_function_trie(self) -> TokenTrie:
         """Build a trie containing all available function names."""
 
@@ -116,9 +126,9 @@ def generate(
     max_tokens: int = 200,
 ) -> str:
     """Generate constrained output from a user prompt."""
-
-    token_ids = self._model.encode(prompt)
+    self.reset()
     generated_tokens = []
+    token_ids = self._model.encode(prompt)
 
     for _ in range(max_tokens):
         # 1. Generate the next token
@@ -136,3 +146,9 @@ def generate(
             break
 
     return self._model.decode(generated_tokens)
+
+def reset(self) -> None:
+    """Reset the decoder before a new generation."""
+
+    self._state = ParseState.START
+    self._function_prefix = []
